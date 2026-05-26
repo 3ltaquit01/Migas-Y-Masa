@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+  <title>Migas Y Masa — Toma de Órdenes</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    /* Paleta de colores personalizada para Tailwind */
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            carbon:  { DEFAULT: '#1C1C1A', 50: '#F5F5F4', 100: '#E8E7E5', 200: '#C9C8C4', 300: '#A3A19B', 400: '#7A7872', 500: '#5A5853', 600: '#3E3D39', 700: '#2C2B27', 800: '#1C1C1A', 900: '#0F0F0E' },
+            chile:   { DEFAULT: '#C0392B', 50: '#FDF2F1', 100: '#FAE0DD', 200: '#F3B8B2', 300: '#EB8D85', 400: '#E06157', 500: '#C0392B', 600: '#A03024', 700: '#7E251C', 800: '#5B1A14', 900: '#3A100C' },
+            naranja: { DEFAULT: '#E8761A', 50: '#FEF6ED', 100: '#FCE9D5', 200: '#F9CFA3', 300: '#F5B26E', 400: '#EF943B', 500: '#E8761A', 600: '#C75E10', 700: '#9D480C', 800: '#723308', 900: '#481F05' },
+            crema:   { DEFAULT: '#FAF3E0', 50: '#FDFAF4', 100: '#FAF3E0', 200: '#F3E3B6', 300: '#EAD08A', 400: '#DFBB5D', 500: '#D0A331', 600: '#A67F22', 700: '#7B5D17', 800: '#503D0E', 900: '#271E06' },
+          },
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Scroll suave y sin barra de scroll en el menú */
+    html, body { height: 100%; margin: 0; padding: 0; background: #1C1C1A; transition: background .25s; }
+    .hide-scroll::-webkit-scrollbar { display: none; }
+    .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Animación para las cards del carrito */
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0);   }
+    }
+    .cart-item { animation: slideIn .18s ease-out; }
+
+    /* Botón de modificador activo */
+    .mod-btn.active {
+      background-color: #E8761A;
+      color: #fff;
+      border-color: #C75E10;
+    }
+
+    /* Overlay del modal */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.65);
+      display: flex; align-items: flex-end;
+      z-index: 50;
+      transition: opacity .2s;
+    }
+    .modal-overlay.hidden { display: none; }
+
+    /* Tab activo */
+    .tab-btn.active {
+      background-color: #E8761A;
+      color: #fff;
+    }
+
+    /* ── MODO CLARO ─────────────────────────────────────────────────── */
+    /* Aplicamos variables CSS para que el cambio de tema sea limpio    */
+    :root {
+      --bg-app:      #1C1C1A;
+      --bg-900:      #0F0F0E;
+      --bg-800:      #1C1C1A;
+      --bg-700:      #2C2B27;
+      --bg-600:      #3E3D39;
+      --bg-500:      #5A5853;
+      --txt-100:     #FAF3E0;
+      --txt-200:     #F3E3B6;
+      --txt-300:     #A3A19B;
+      --txt-400:     #7A7872;
+      --border:      #3E3D39;
+    }
+    body.light {
+      background: #F5F0E8 !important;
+      --bg-app:   #F5F0E8;
+      --bg-900:   #EDE8DC;
+      --bg-800:   #F5F0E8;
+      --bg-700:   #E8E2D4;
+      --bg-600:   #D9D2C2;
+      --bg-500:   #B8B0A0;
+      --txt-100:  #1C1C1A;
+      --txt-200:  #2C2B27;
+      --txt-300:  #5A5853;
+      --txt-400:  #7A7872;
+      --border:   #C9C2B4;
+    }
+
+    /* Clases dinámicas que cambian con el tema */
+    .t-bg-900  { background-color: var(--bg-900);  }
+    .t-bg-800  { background-color: var(--bg-800);  }
+    .t-bg-700  { background-color: var(--bg-700);  }
+    .t-bg-600  { background-color: var(--bg-600);  }
+    .t-txt-100 { color: var(--txt-100); }
+    .t-txt-200 { color: var(--txt-200); }
+    .t-txt-300 { color: var(--txt-300); }
+    .t-txt-400 { color: var(--txt-400); }
+    .t-border  { border-color: var(--border); }
+
+    /* ── PANTALLA DE PIN ────────────────────────────────────────────── */
+    #pin-screen {
+      position: fixed; inset: 0; z-index: 100;
+      background: #0F0F0E;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 0;
+    }
+    #pin-screen.hidden { display: none; }
+    body.light #pin-screen { background: #EDE8DC; }
+
+    .pin-dot {
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      border: 2px solid #5A5853;
+      background: transparent;
+      transition: background .12s, border-color .12s;
+    }
+    .pin-dot.filled {
+      background: #E8761A;
+      border-color: #E8761A;
+    }
+    .pin-key {
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      background: #2C2B27;
+      border: none;
+      color: #FAF3E0;
+      font-size: 24px;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: background .1s, transform .08s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .pin-key:active { background: #E8761A; transform: scale(.92); }
+    body.light .pin-key { background: #D9D2C2; color: #1C1C1A; }
+    body.light .pin-key:active { background: #E8761A; color: #fff; }
+
+    /* ── CAMBIO EN CAJA ─────────────────────────────────────────────── */
+    @keyframes cambioIn {
+      from { opacity:0; transform:scale(.88); }
+      to   { opacity:1; transform:scale(1); }
+    }
+    .cambio-anim { animation: cambioIn .2s ease-out; }
+
+    /* ── TICKET DE IMPRESIÓN ── */
+    #ticket-print {
+      display: none;
+    }
+    @media print {
+      /* Ocultar TODO menos el ticket */
+      body > * { display: none !important; }
+      #ticket-print {
+        display: block !important;
+        font-family: 'Courier New', Courier, monospace;
+        font-size: 11px;
+        line-height: 1.45;
+        width: 58mm;
+        max-width: 58mm;
+        margin: 0;
+        padding: 4mm 2mm;
+        color: #000;
+        background: #fff;
+      }
+      @page {
+        size: 58mm auto;
+        margin: 0;
+      }
+    }
+  </style>
+</head>
+
+<body class="font-sans">
+
+<!-- =====================================================================
+     PANTALLA DE PIN — cubre toda la app hasta autenticarse
+====================================================================== -->
+<div id="pin-screen">
+  <!-- Logo / nombre -->
+  <div class="text-center mb-10">
+    <p class="text-naranja-500 text-xs font-semibold uppercase tracking-widest mb-1">Taquería</p>
+    <h1 class="text-crema-100 text-2xl font-extrabold">Migas Y Masa 🌮</h1>
+    <p id="pin-label" class="text-carbon-400 text-sm mt-2">Ingresa tu PIN</p>
+  </div>
+
+  <!-- Puntos indicadores -->
+  <div class="flex gap-4 mb-10">
+    <div class="pin-dot" id="pd0"></div>
+    <div class="pin-dot" id="pd1"></div>
+    <div class="pin-dot" id="pd2"></div>
+    <div class="pin-dot" id="pd3"></div>
+  </div>
+
+  <!-- Teclado numérico -->
+  <div class="grid grid-cols-3 gap-4 mb-4 px-8">
+    <button class="pin-key" onclick="pinPress('1')">1</button>
+    <button class="pin-key" onclick="pinPress('2')">2</button>
+    <button class="pin-key" onclick="pinPress('3')">3</button>
+    <button class="pin-key" onclick="pinPress('4')">4</button>
+    <button class="pin-key" onclick="pinPress('5')">5</button>
+    <button class="pin-key" onclick="pinPress('6')">6</button>
+    <button class="pin-key" onclick="pinPress('7')">7</button>
+    <button class="pin-key" onclick="pinPress('8')">8</button>
+    <button class="pin-key" onclick="pinPress('9')">9</button>
+    <div></div>
+    <button class="pin-key" onclick="pinPress('0')">0</button>
+    <button class="pin-key text-chile-400 text-2xl" onclick="pinBackspace()">⌫</button>
+  </div>
+
+  <!-- Cambiar PIN (visible sólo si ya hay PIN guardado) -->
+  <button id="pin-change-link" onclick="openChangePinModal()"
+          class="mt-6 text-carbon-400 text-xs underline underline-offset-2 hidden">
+    Cambiar PIN
+  </button>
+</div>
+
+
+<!-- =====================================================================
+     MODAL — Cambiar PIN
+====================================================================== -->
+<div id="change-pin-modal" class="modal-overlay hidden">
+  <div class="bg-carbon-800 w-full max-w-md mx-auto rounded-t-3xl px-5 pt-5 pb-8 shadow-2xl">
+    <div class="w-10 h-1 bg-carbon-600 rounded-full mx-auto mb-5"></div>
+    <h2 id="cp-title" class="text-crema-100 text-lg font-extrabold mb-1">Cambiar PIN</h2>
+    <p id="cp-subtitle" class="text-carbon-400 text-xs mb-5">Ingresa tu PIN actual para continuar</p>
+
+    <!-- Dots -->
+    <div class="flex gap-3 justify-center mb-5">
+      <div class="pin-dot" id="cpd0"></div>
+      <div class="pin-dot" id="cpd1"></div>
+      <div class="pin-dot" id="cpd2"></div>
+      <div class="pin-dot" id="cpd3"></div>
+    </div>
+
+    <!-- Teclado -->
+    <div class="grid grid-cols-3 gap-3 mb-3">
+      <button class="pin-key mx-auto" onclick="cpPress('1')">1</button>
+      <button class="pin-key mx-auto" onclick="cpPress('2')">2</button>
+      <button class="pin-key mx-auto" onclick="cpPress('3')">3</button>
+      <button class="pin-key mx-auto" onclick="cpPress('4')">4</button>
+      <button class="pin-key mx-auto" onclick="cpPress('5')">5</button>
+      <button class="pin-key mx-auto" onclick="cpPress('6')">6</button>
+      <button class="pin-key mx-auto" onclick="cpPress('7')">7</button>
+      <button class="pin-key mx-auto" onclick="cpPress('8')">8</button>
+      <button class="pin-key mx-auto" onclick="cpPress('9')">9</button>
+      <div></div>
+      <button class="pin-key mx-auto" onclick="cpPress('0')">0</button>
+      <button class="pin-key mx-auto text-chile-400" onclick="cpBackspace()">⌫</button>
+    </div>
+
+    <button onclick="document.getElementById('change-pin-modal').classList.add('hidden')"
+            class="w-full mt-3 text-carbon-400 text-sm py-2">Cancelar</button>
+  </div>
+</div>
+
+
+<!-- =====================================================================
+     CONTENEDOR PRINCIPAL — simula pantalla de celular
+====================================================================== -->
+<div id="app" class="relative flex flex-col h-screen max-w-md mx-auto bg-carbon-800 overflow-hidden">
+
+  <!-- ── HEADER ──────────────────────────────────────────────────────── -->
+  <header class="flex-none bg-carbon-900 px-4 pt-5 pb-3 shadow-lg">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-naranja-500 text-xs font-semibold uppercase tracking-widest">Taquería</p>
+        <h1 class="text-crema-100 text-xl font-extrabold leading-tight">Migas Y Masa 🌮</h1>
+      </div>
+      <!-- Controles superiores: historial + badge carrito -->
+      <div class="flex items-center gap-2">
+        <!-- Botón Bloquear app -->
+        <button onclick="lockApp()"
+                class="bg-carbon-700 active:bg-carbon-600 border border-carbon-500 text-crema-200 text-sm font-semibold w-9 h-9 rounded-full flex items-center justify-center transition-all"
+                title="Bloquear">
+          🔒
+        </button>
+        <!-- Botón Modo claro/oscuro -->
+        <button id="theme-btn" onclick="toggleTheme()"
+                class="bg-carbon-700 active:bg-carbon-600 border border-carbon-500 text-crema-200 text-sm font-semibold w-9 h-9 rounded-full flex items-center justify-center transition-all"
+                title="Cambiar tema">
+          🌙
+        </button>
+        <!-- Botón Editor de menú -->
+        <button onclick="openEditor()"
+                class="bg-carbon-700 active:bg-carbon-600 border border-carbon-500 text-crema-200 text-sm font-semibold w-9 h-9 rounded-full flex items-center justify-center transition-all">
+          ✏️
+        </button>
+        <!-- Botón Cola activa -->
+        <button onclick="openCola()"
+                class="relative flex items-center gap-1.5 bg-carbon-700 active:bg-carbon-600 border border-carbon-500 text-crema-200 text-sm font-semibold px-3 h-9 rounded-full transition-all">
+          🍽️
+          <span id="cola-badge" class="hidden bg-chile-500 text-white text-xs font-bold min-w-[1.25rem] h-5 px-1 rounded-full flex items-center justify-center">0</span>
+        </button>
+        <!-- Botón Historial del turno -->
+        <button onclick="openHistory()"
+                class="relative flex items-center gap-1.5 bg-carbon-700 active:bg-carbon-600 border border-carbon-500 text-crema-200 text-sm font-semibold px-3 h-9 rounded-full transition-all">
+          📋
+          <span id="history-count-badge" class="hidden bg-naranja-500 text-white text-xs font-bold min-w-[1.25rem] h-5 px-1 rounded-full flex items-center justify-center">0</span>
+        </button>
+        <!-- Contador de items en el carrito -->
+        <div id="cart-badge" class="bg-chile-500 text-white text-sm font-bold min-w-[2rem] h-8 px-2 rounded-full flex items-center justify-center shadow-md hidden">
+          0
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PESTAÑAS DE CATEGORÍAS ──────────────────────────────────── -->
+    <div class="flex gap-2 mt-4 hide-scroll overflow-x-auto pb-1">
+      <button class="tab-btn active flex-none px-5 py-2 rounded-full text-sm font-semibold border border-naranja-600 text-white transition-all"
+              onclick="setTab('tacos')">
+        🌮 Tacos
+      </button>
+      <button class="tab-btn flex-none px-5 py-2 rounded-full text-sm font-semibold border border-carbon-500 text-carbon-300 transition-all"
+              onclick="setTab('carnes')">
+        ⚖️ Carnes
+      </button>
+      <button class="tab-btn flex-none px-5 py-2 rounded-full text-sm font-semibold border border-carbon-500 text-carbon-300 transition-all"
+              onclick="setTab('alitas')">
+        🍗 Alitas
+      </button>
+      <button class="tab-btn flex-none px-5 py-2 rounded-full text-sm font-semibold border border-carbon-500 text-carbon-300 transition-all"
+              onclick="setTab('especiales')">
+        🍔 Especiales
+      </button>
+      <button class="tab-btn flex-none px-5 py-2 rounded-full text-sm font-semibold border border-carbon-500 text-carbon-300 transition-all"
+              onclick="setTab('antojitos')">
+        🧆 Antojitos
+      </button>
+      <button class="tab-btn flex-none px-5 py-2 rounded-full text-sm font-semibold border border-carbon-500 text-carbon-300 transition-all"
+              onclick="setTab('bebidas')">
+        🥤 Bebidas
+      </button>
+    </div>
+  </header>
+
+  <!-- ── MENÚ (scroll) ─────────────────────────────────────────────── -->
+  <main id="menu-list" class="flex-1 overflow-y-auto hide-scroll px-4 py-4 space-y-3">
+    <!-- Las tarjetas de productos se inyectan con JS -->
+  </main>
+
+  <!-- ── CARRITO (panel inferior) ──────────────────────────────────── -->
+  <section id="cart-panel"
+           class="flex-none bg-carbon-900 border-t border-carbon-700 px-4 pt-3 pb-4 transition-all">
+
+    <!-- Resumen colapsado / expandido -->
+    <div class="flex items-center justify-between mb-2">
+      <span class="text-crema-200 text-sm font-semibold">Tu orden</span>
+      <button onclick="toggleCart()"
+              class="text-naranja-400 text-xs font-bold underline underline-offset-2">
+        Ver detalle
+      </button>
+    </div>
+
+    <!-- Lista de items (colapsable) -->
+    <div id="cart-items" class="hidden max-h-44 overflow-y-auto hide-scroll space-y-2 mb-3">
+      <!-- items renderizados con JS -->
+    </div>
+
+    <!-- Total + botón enviar -->
+    <div class="flex items-center gap-3 mt-1">
+      <div class="flex-1">
+        <p class="text-carbon-400 text-xs">Total</p>
+        <p id="cart-total" class="text-crema-100 text-2xl font-extrabold">$0.00</p>
+      </div>
+      <button onclick="submitOrder()"
+              class="flex-none bg-chile-500 active:bg-chile-600 text-white font-bold text-base px-6 py-4 rounded-2xl shadow-lg transition-all disabled:opacity-40"
+              id="submit-btn" disabled>
+        Registrar Pedido
+      </button>
+    </div>
+  </section>
+</div>
+
+
+<!-- =====================================================================
+     MODAL — Modificadores del producto
+====================================================================== -->
+<div id="modifier-modal" class="modal-overlay hidden" onclick="closeModalOnBackdrop(event)">
+  <div class="bg-carbon-800 w-full max-w-md mx-auto rounded-t-3xl px-5 pt-5 pb-8 shadow-2xl">
+
+    <!-- Handle -->
+    <div class="w-10 h-1 bg-carbon-600 rounded-full mx-auto mb-4"></div>
+
+    <!-- Nombre del producto -->
+    <h2 id="modal-title" class="text-crema-100 text-lg font-extrabold mb-1"></h2>
+    <p id="modal-price" class="text-naranja-400 font-bold text-base mb-4"></p>
+
+    <!-- Cantidad -->
+    <div class="flex items-center gap-4 mb-5">
+      <span class="text-carbon-300 text-sm font-semibold w-20">Cantidad</span>
+      <div class="flex items-center gap-3 bg-carbon-700 rounded-2xl p-1">
+        <button onclick="changeQty(-1)"
+                class="w-10 h-10 rounded-xl bg-carbon-600 active:bg-carbon-500 text-crema-100 text-xl font-bold flex items-center justify-center transition-all">
+          −
+        </button>
+        <span id="modal-qty" class="text-crema-100 font-bold text-xl w-6 text-center">1</span>
+        <button onclick="changeQty(+1)"
+                class="w-10 h-10 rounded-xl bg-naranja-500 active:bg-naranja-600 text-white text-xl font-bold flex items-center justify-center transition-all">
+          +
+        </button>
+      </div>
+    </div>
+
+    <!-- Modificadores -->
+    <p class="text-carbon-300 text-xs font-semibold uppercase tracking-wider mb-2">Personaliza</p>
+    <div id="modal-mods" class="flex flex-wrap gap-2 mb-6">
+      <!-- botones de modificadores -->
+    </div>
+
+    <!-- Botón agregar -->
+    <button onclick="addToCart()"
+            class="w-full bg-chile-500 active:bg-chile-600 text-white font-extrabold text-lg py-4 rounded-2xl shadow-lg transition-all">
+      Agregar al Pedido
+    </button>
+  </div>
+</div>
+
+
+<!-- =====================================================================
+     MODAL — Confirmación de orden
+====================================================================== -->
+<div id="confirm-modal" class="modal-overlay hidden">
+  <div class="bg-carbon-800 w-full max-w-md mx-auto rounded-t-3xl px-5 pt-5 pb-8 shadow-2xl">
+    <div class="w-10 h-1 bg-carbon-600 rounded-full mx-auto mb-5"></div>
+
+    <div class="text-center mb-4">
+      <span class="text-4xl">✅</span>
+      <h2 class="text-crema-100 text-xl font-extrabold mt-2">¡Orden Registrada!</h2>
+    </div>
+
+    <div id="confirm-summary"
+         class="bg-carbon-700 rounded-2xl p-4 text-sm text-crema-200 space-y-1 max-h-60 overflow-y-auto hide-scroll mb-4">
+    </div>
+
+    <div class="flex items-center justify-between bg-carbon-700 rounded-2xl px-4 py-3 mb-4">
+      <span class="text-carbon-300 font-semibold">Total de venta</span>
+      <span id="confirm-total" class="text-crema-100 text-xl font-extrabold"></span>
+    </div>
+
+    <!-- ── Sección de pago y cambio ── -->
+    <div class="bg-carbon-700 rounded-2xl px-4 py-3 mb-5 space-y-3">
+      <label class="text-carbon-300 text-xs font-semibold uppercase tracking-wider block">Pago recibido</label>
+      <div class="flex items-center gap-2">
+        <span class="text-crema-300 font-bold text-lg">$</span>
+        <input id="pago-input" type="number" min="0" step="1" placeholder="0"
+               oninput="calcCambio()"
+               class="flex-1 bg-carbon-600 border border-carbon-500 text-crema-100 text-xl font-bold rounded-xl px-3 py-2 focus:outline-none focus:border-naranja-500 placeholder-carbon-500"/>
+      </div>
+      <!-- Resultado del cambio -->
+      <div id="cambio-display" class="hidden cambio-anim">
+        <div class="flex items-center justify-between pt-1">
+          <span class="text-carbon-300 text-sm font-semibold">Cambio</span>
+          <span id="cambio-valor" class="text-2xl font-extrabold"></span>
+        </div>
+        <p id="cambio-aviso" class="text-xs mt-0.5 text-right"></p>
+      </div>
+    </div>
+
+    <!-- ── Envío a domicilio ── -->
+    <div class="bg-carbon-700 rounded-2xl px-4 py-3 mb-5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🛵</span>
+          <span class="text-carbon-300 text-sm font-semibold">Envío a domicilio</span>
+        </div>
+        <button id="domicilio-toggle" onclick="toggleDomicilio()"
+                class="w-12 h-6 rounded-full bg-carbon-600 border border-carbon-500 relative transition-all flex-none"
+                role="switch" aria-checked="false">
+          <span id="domicilio-knob"
+                class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-carbon-400 transition-all"></span>
+        </button>
+      </div>
+      <!-- Campo de dirección (oculto hasta activar) -->
+      <div id="domicilio-fields" class="hidden mt-3 space-y-2">
+        <textarea id="direccion-input" rows="2" placeholder="Calle, número, colonia, referencias..."
+                  class="w-full bg-carbon-600 border border-carbon-500 text-crema-100 text-sm font-medium rounded-xl px-3 py-2 resize-none focus:outline-none focus:border-naranja-500 placeholder-carbon-500"></textarea>
+      </div>
+    </div>
+
+    <!-- Botones de acción -->
+    <div class="flex gap-3">
+      <button onclick="printTicket()"
+              class="flex-1 flex items-center justify-center gap-2 bg-carbon-700 active:bg-carbon-600 border border-carbon-500 text-crema-100 font-bold text-base py-4 rounded-2xl">
+        🖨️ Ticket
+      </button>
+      <button onclick="closeConfirmAndReset()"
+              class="flex-1 bg-naranja-500 active:bg-naranja-600 text-white font-extrabold text-lg py-4 rounded-2xl shadow-lg">
+        Nueva Orden
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Contenedor del ticket para impresión (siempre en DOM, invisible en pantalla) -->
+<div id="ticket-print"></div>
+
+
+<!-- =====================================================================
+     MODAL — Historial del turno
+====================================================================== -->
+<div id="history-modal" class="modal-overlay hidden" onclick="closeHistoryOnBackdrop(event)">
+  <div class="bg-carbon-800 w-full max-w-md mx-auto rounded-t-3xl px-5 pt-5 pb-8 shadow-2xl flex flex-col"
+       style="max-height:88vh">
+    <div class="w-10 h-1 bg-carbon-600 rounded-full mx-auto mb-4 flex-none"></div>
+
+    <!-- Encabezado del historial -->
+    <div class="flex items-center justify-between mb-4 flex-none">
+      <div>
+        <h2 class="text-crema-100 text-lg font-extrabold">Historial del Turno</h2>
+        <p id="history-subtitle" class="text-carbon-400 text-xs mt-0.5">Sin órdenes registradas</p>
+      </div>
+      <!-- Resumen acumulado -->
+      <div class="text-right">
+        <p class="text-carbon-400 text-xs">Total acumulado</p>
+        <p id="history-total-acum" class="text-naranja-400 text-xl font-extrabold">$0.00</p>
+      </div>
+    </div>
+
+    <!-- Lista de órdenes -->
+    <div id="history-list"
+         class="flex-1 overflow-y-auto hide-scroll space-y-3 mb-4">
+      <!-- órdenes inyectadas con JS -->
+      <div id="history-empty" class="text-center py-12">
+        <p class="text-4xl mb-2">📋</p>
+        <p class="text-carbon-400 text-sm">Aún no hay órdenes en este turno</p>
+      </div>
+    </div>
+
+    <!-- Botones de acción del turno -->
+    <div class="flex gap-3 flex-none">
+      <button onclick="printCorte()"
+              class="flex-1 flex items-center justify-center gap-2 bg-carbon-700 active:bg-carbon-600 border border-carbon-500 text-crema-100 font-bold text-sm py-3.5 rounded-2xl transition-all">
+        🖨️ Corte de Caja
+      </button>
+      <button onclick="cerrarTurno()"
+              class="flex-1 bg-chile-700 active:bg-chile-800 border border-chile-500 text-white font-bold text-sm py-3.5 rounded-2xl transition-all">
+        🔴 Cerrar Turno
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- =====================================================================
+     MODAL — Cola de pedidos activos
+====================================================================== -->
+<div id="cola-modal" class="modal-overlay hidden" onclick="closeColaOnBackdrop(event)">
+  <div class="bg-carbon-800 w-full max-w-md mx-auto rounded-t-3xl px-5 pt-5 pb-8 shadow-2xl flex flex-col"
+       style="max-height:88vh">
+    <div class="w-10 h-1 bg-carbon-600 rounded-full mx-auto mb-4 flex-none"></div>
+
+    <!-- Encabezado -->
+    <div class="flex items-center justify-between mb-4 flex-none">
+      <div>
+        <h2 class="text-crema-100 text-lg font-extrabold">Cola Activa 🍽️</h2>
+        <p id="cola-subtitle" class="text-carbon-400 text-xs mt-0.5">Sin pedidos en curso</p>
+      </div>
+      <button onclick="document.getElementById('cola-modal').classList.add('hidden')"
+              class="text-carbon-400 text-sm bg-carbon-700 border border-carbon-600 rounded-full px-3 py-1.5">
+        Cerrar
+      </button>
+    </div>
+
+    <!-- Leyenda de estados -->
+    <div class="flex gap-2 mb-4 flex-none">
+      <span class="flex items-center gap-1 text-xs text-amber-400 bg-amber-400/10 border border-amber-400/30 rounded-full px-2.5 py-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block"></span> En preparación
+      </span>
+      <span class="flex items-center gap-1 text-xs text-green-400 bg-green-400/10 border border-green-400/30 rounded-full px-2.5 py-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-green-400 inline-block"></span> Listo para entregar
+      </span>
+    </div>
+
+    <!-- Lista de pedidos activos -->
+    <div id="cola-list" class="flex-1 overflow-y-auto hide-scroll space-y-3">
+      <div id="cola-empty" class="text-center py-14">
+        <p class="text-5xl mb-3">✅</p>
+        <p class="text-carbon-400 text-sm font-semibold">¡Todo entregado!</p>
+        <p class="text-carbon-500 text-xs mt-1">No hay pedidos pendientes</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- =====================================================================
+     MODAL — Editor de menú
+====================================================================== -->
+<div id="editor-modal" class="modal-overlay hidden" onclick="closeEditorOnBackdrop(event)">
+  <div class="bg-carbon-800 w-full max-w-md mx-auto rounded-t-3xl px-5 pt-5 pb-8 shadow-2xl flex flex-col"
+       style="max-height:92vh">
+    <div class="w-10 h-1 bg-carbon-600 rounded-full mx-auto mb-4 flex-none"></div>
+
+    <!-- Vista 1: Lista de productos ─────────────────────────── -->
+    <div id="editor-view-list">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-crema-100 text-lg font-extrabold">Editar Menú</h2>
+        <button onclick="showEditorForm(null)"
+                class="bg-naranja-500 active:bg-naranja-600 text-white text-sm font-bold px-4 py-2 rounded-xl">
+          + Nuevo
+        </button>
+      </div>
+
+      <!-- Pestañas de categoría dentro del editor -->
+      <div class="flex gap-2 hide-scroll overflow-x-auto pb-2 mb-3">
+        <button class="editor-cat-btn active-cat flex-none px-4 py-1.5 rounded-full text-xs font-semibold border border-naranja-600 text-white transition-all" onclick="setEditorCat('tacos')">🌮 Tacos</button>
+        <button class="editor-cat-btn flex-none px-4 py-1.5 rounded-full text-xs font-semibold border border-carbon-500 text-carbon-300 transition-all" onclick="setEditorCat('carnes')">⚖️ Carnes</button>
+        <button class="editor-cat-btn flex-none px-4 py-1.5 rounded-full text-xs font-semibold border border-carbon-500 text-carbon-300 transition-all" onclick="setEditorCat('alitas')">🍗 Alitas</button>
+        <button class="editor-cat-btn flex-none px-4 py-1.5 rounded-full text-xs font-semibold border border-carbon-500 text-carbon-300 transition-all" onclick="setEditorCat('especiales')">🍔 Espec.</button>
+        <button class="editor-cat-btn flex-none px-4 py-1.5 rounded-full text-xs font-semibold border border-carbon-500 text-carbon-300 transition-all" onclick="setEditorCat('antojitos')">🧆 Antojitos</button>
+        <button class="editor-cat-btn flex-none px-4 py-1.5 rounded-full text-xs font-semibold border border-carbon-500 text-carbon-300 transition-all" onclick="setEditorCat('bebidas')">🥤 Bebidas</button>
+      </div>
+
+      <!-- Lista de productos de la categoría -->
+      <div id="editor-product-list" class="flex-1 overflow-y-auto hide-scroll space-y-2 max-h-96">
+      </div>
+    </div>
+
+    <!-- Vista 2: Formulario agregar / editar ─────────────────── -->
+    <div id="editor-view-form" class="hidden">
+      <div class="flex items-center gap-3 mb-5">
+        <button onclick="showEditorList()"
+                class="w-9 h-9 rounded-xl bg-carbon-700 active:bg-carbon-600 text-crema-200 flex items-center justify-center text-lg">
+          ←
+        </button>
+        <h2 id="editor-form-title" class="text-crema-100 text-lg font-extrabold">Nuevo producto</h2>
+      </div>
+
+      <!-- Categoría -->
+      <label class="block text-carbon-300 text-xs font-semibold uppercase tracking-wider mb-1">Categoría</label>
+      <select id="ef-cat"
+              class="w-full bg-carbon-700 border border-carbon-500 text-crema-100 rounded-xl px-4 py-3 mb-4 text-sm font-semibold appearance-none">
+        <option value="tacos">🌮 Tacos</option>
+        <option value="carnes">⚖️ Carnes</option>
+        <option value="alitas">🍗 Alitas</option>
+        <option value="especiales">🍔 Especiales</option>
+        <option value="antojitos">🧆 Antojitos</option>
+        <option value="bebidas">🥤 Bebidas</option>
+      </select>
+
+      <!-- Emoji -->
+      <label class="block text-carbon-300 text-xs font-semibold uppercase tracking-wider mb-1">Emoji</label>
+      <input id="ef-emoji" type="text" maxlength="4" placeholder="🌮"
+             class="w-full bg-carbon-700 border border-carbon-500 text-crema-100 rounded-xl px-4 py-3 mb-4 text-xl text-center font-semibold placeholder-carbon-500 focus:outline-none focus:border-naranja-500"/>
+
+      <!-- Nombre -->
+      <label class="block text-carbon-300 text-xs font-semibold uppercase tracking-wider mb-1">Nombre del producto</label>
+      <input id="ef-nombre" type="text" placeholder="Ej. Taco de Pastor"
+             class="w-full bg-carbon-700 border border-carbon-500 text-crema-100 rounded-xl px-4 py-3 mb-4 text-sm font-semibold placeholder-carbon-500 focus:outline-none focus:border-naranja-500"/>
+
+      <!-- Precio -->
+      <label class="block text-carbon-300 text-xs font-semibold uppercase tracking-wider mb-1">Precio ($)</label>
+      <input id="ef-precio" type="number" min="1" step="1" placeholder="0"
+             class="w-full bg-carbon-700 border border-carbon-500 text-crema-100 rounded-xl px-4 py-3 mb-6 text-sm font-semibold placeholder-carbon-500 focus:outline-none focus:border-naranja-500"/>
+
+      <button onclick="saveEditorForm()"
+              class="w-full bg-chile-500 active:bg-chile-600 text-white font-extrabold text-lg py-4 rounded-2xl shadow-lg">
+        Guardar
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- =====================================================================
+     JAVASCRIPT — Lógica completa de la app
+====================================================================== -->
+<script>
+/* ── 1. CATÁLOGO DE PRODUCTOS ─────────────────────────────────────── */
+const CATALOG = {
+  tacos: [
+    { id: 't1', nombre: 'Taco de Pastor',  precio: 10, emoji: '🌮' },
+    { id: 't2', nombre: 'Taco de Bistec',  precio: 10, emoji: '🥩' },
+    { id: 't3', nombre: 'Taco de Pollo',   precio: 10, emoji: '🍗' },
+  ],
+  carnes: [
+    { id: 'c1', nombre: '1 Kg Al Pastor (20 tortillas)',   precio: 280, emoji: '⚖️' },
+    { id: 'c2', nombre: '½ Kg Al Pastor (10 tortillas)',   precio: 150, emoji: '⚖️' },
+  ],
+  alitas: [
+    { id: 'a1', nombre: 'Alitas BBQ',            precio: 55, emoji: '🍗' },
+    { id: 'a2', nombre: 'Alitas Piña Habanero',  precio: 55, emoji: '🍍' },
+    { id: 'a3', nombre: 'Alitas Mango Habanero', precio: 55, emoji: '🥭' },
+  ],
+  especiales: [
+    { id: 'e1', nombre: 'Hamburguesa Especial',   precio: 50, emoji: '🍔' },
+    { id: 'e2', nombre: 'Hotdog Especial',         precio: 40, emoji: '🌭' },
+    { id: 'e3', nombre: 'Hamburguesa',             precio: 40, emoji: '🍔' },
+    { id: 'e4', nombre: 'Sincronizada Especial',   precio: 35, emoji: '🫓' },
+    { id: 'e5', nombre: 'Nachos',                  precio: 30, emoji: '🧀' },
+    { id: 'e6', nombre: 'Maruchas preparadas',     precio: 30, emoji: '🍜' },
+    { id: 'e7', nombre: 'Hotdog',                  precio: 25, emoji: '🌭' },
+    { id: 'e8', nombre: 'Sincronizada',            precio: 25, emoji: '🫓' },
+    { id: 'e9', nombre: 'Papas a la francesa',     precio: 25, emoji: '🍟' },
+    { id: 'e10', nombre: 'Waffle',                 precio: 25, emoji: '🧇' },
+    { id: 'e11', nombre: 'Pastel 3 Leches',        precio: 25, emoji: '🎂' },
+    { id: 'e12', nombre: 'Banderilla',             precio: 20, emoji: '🍡' },
+  ],
+  antojitos: [
+    { id: 'n1', nombre: 'Empanada de Pollo',          precio: 10, emoji: '🥟' },
+    { id: 'n2', nombre: 'Empanada Pollo Enchilado',   precio: 10, emoji: '🌶️' },
+    { id: 'n3', nombre: 'Empanada de Choriqueso',     precio: 10, emoji: '🧀' },
+    { id: 'n4', nombre: 'Empanada de Queso',          precio: 10, emoji: '🧀' },
+    { id: 'n5', nombre: 'Gorditas de Frijol',         precio: 10, emoji: '🫘' },
+    { id: 'n6', nombre: 'Tostadas',                   precio: 10, emoji: '🫓' },
+    { id: 'n7', nombre: 'Garnachas',                  precio: 10, emoji: '🌽' },
+    { id: 'n8', nombre: 'Antojitos de Comal',         precio: 10, emoji: '🫔' },
+  ],
+  bebidas: [
+    { id: 'b1', nombre: 'Coca-Cola ¼ L',  precio: 35, emoji: '🥤' },
+    { id: 'b2', nombre: 'Coca-Cola 2.5 L', precio: 45, emoji: '🧃' },
+  ],
+};
+
+const MODIFICADORES = ['Con todo', 'Sin cebolla', 'Sin cilantro', 'Para llevar', 'Extra salsa'];
+
+/* ── 2. ESTADO DE LA APP ──────────────────────────────────────────── */
+let tabActual     = 'tacos';   // pestaña visible
+let carrito       = [];        // [{ uid, id, nombre, precio, cantidad, mods }]
+let carritoVisible = false;    // si el detalle está expandido
+
+// Historial del turno
+let historial     = [];        // [{ num, hora, items[], total }]
+
+// Estado del modal
+let modalProducto = null;
+let modalCantidad = 1;
+let modalMods     = new Set();
+
+/* ── 3. RENDER DEL MENÚ ───────────────────────────────────────────── */
+function renderMenu() {
+  const lista   = document.getElementById('menu-list');
+  const items   = CATALOG[tabActual];
+  lista.innerHTML = '';
+
+  items.forEach(prod => {
+    const card = document.createElement('button');
+    card.className = [
+      'w-full text-left flex items-center gap-4',
+      'bg-carbon-700 active:bg-carbon-600',
+      'rounded-2xl px-4 py-4 shadow transition-all',
+    ].join(' ');
+
+    card.innerHTML = `
+      <span class="text-3xl">${prod.emoji}</span>
+      <div class="flex-1">
+        <p class="text-crema-100 font-bold text-base">${prod.nombre}</p>
+        <p class="text-naranja-400 font-semibold text-sm">$${prod.precio.toFixed(2)}</p>
+      </div>
+      <span class="bg-naranja-500 text-white text-2xl font-bold w-10 h-10 rounded-xl flex items-center justify-center shadow">+</span>
+    `;
+    card.addEventListener('click', () => openModal(prod));
+    lista.appendChild(card);
+  });
+}
+
+/* ── 4. PESTAÑAS ──────────────────────────────────────────────────── */
+function setTab(tab) {
+  tabActual = tab;
+
+  // Actualizar estilos de los botones
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.classList.remove('active');
+    btn.classList.remove('border-naranja-600', 'text-white');
+    btn.classList.add('border-carbon-500', 'text-carbon-300');
+  });
+
+  // Activar el botón clickeado
+  const idx = { tacos: 0, carnes: 1, alitas: 2, especiales: 3, antojitos: 4, bebidas: 5 }[tab];
+  const btns = document.querySelectorAll('.tab-btn');
+  btns[idx].classList.add('active', 'border-naranja-600', 'text-white');
+  btns[idx].classList.remove('border-carbon-500', 'text-carbon-300');
+
+  renderMenu();
+}
+
+/* ── 5. MODAL DE MODIFICADORES ────────────────────────────────────── */
+function openModal(prod) {
+  modalProducto = prod;
+  modalCantidad = 1;
+  modalMods     = new Set();
+
+  document.getElementById('modal-title').textContent = prod.nombre;
+  document.getElementById('modal-price').textContent = `$${prod.precio.toFixed(2)} c/u`;
+  document.getElementById('modal-qty').textContent   = '1';
+
+  // Renderizar botones de modificadores
+  const container = document.getElementById('modal-mods');
+  container.innerHTML = '';
+  MODIFICADORES.forEach(mod => {
+    const btn = document.createElement('button');
+    btn.className = 'mod-btn px-4 py-2 rounded-xl text-sm font-semibold border border-carbon-500 text-carbon-200 transition-all active:scale-95';
+    btn.textContent = mod;
+    btn.addEventListener('click', () => toggleMod(mod, btn));
+    container.appendChild(btn);
+  });
+
+  document.getElementById('modifier-modal').classList.remove('hidden');
+}
+
+function closeModal() {
+  document.getElementById('modifier-modal').classList.add('hidden');
+}
+
+function closeModalOnBackdrop(e) {
+  if (e.target === document.getElementById('modifier-modal')) closeModal();
+}
+
+function toggleMod(mod, btn) {
+  if (modalMods.has(mod)) {
+    modalMods.delete(mod);
+    btn.classList.remove('active');
+  } else {
+    modalMods.add(mod);
+    btn.classList.add('active');
+  }
+}
+
+function changeQty(delta) {
+  modalCantidad = Math.max(1, Math.min(99, modalCantidad + delta));
+  document.getElementById('modal-qty').textContent = modalCantidad;
+}
+
+/* ── 6. AGREGAR AL CARRITO ────────────────────────────────────────── */
+function addToCart() {
+  if (!modalProducto) return;
+
+  // Buscar si ya existe un item idéntico (mismo producto + mismos mods)
+  const modsKey = [...modalMods].sort().join('|');
+
+  const existente = carrito.find(i =>
+    i.id === modalProducto.id && [...i.mods].sort().join('|') === modsKey
+  );
+
+  if (existente) {
+    existente.cantidad += modalCantidad;
+  } else {
+    carrito.push({
+      uid:      Date.now(),               // clave única para cada entrada
+      id:       modalProducto.id,
+      nombre:   modalProducto.nombre,
+      precio:   modalProducto.precio,
+      cantidad: modalCantidad,
+      mods:     new Set(modalMods),
+    });
+  }
+
+  closeModal();
+  renderCart();
+
+  // Pequeño feedback: hacer bounce al badge
+  animateBadge();
+}
+
+/* ── 7. RENDERIZAR CARRITO ────────────────────────────────────────── */
+function renderCart() {
+  const total    = calcTotal();
+  const count    = carrito.reduce((s, i) => s + i.cantidad, 0);
+  const badge    = document.getElementById('cart-badge');
+  const totalEl  = document.getElementById('cart-total');
+  const submitBtn= document.getElementById('submit-btn');
+  const itemsEl  = document.getElementById('cart-items');
+
+  // Badge
+  if (count > 0) {
+    badge.textContent = count;
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+
+  // Total
+  totalEl.textContent = `$${total.toFixed(2)}`;
+
+  // Botón
+  submitBtn.disabled = carrito.length === 0;
+
+  // Lista de items
+  itemsEl.innerHTML = '';
+  carrito.forEach(item => {
+    const modsText = item.mods.size > 0
+      ? `<span class="text-carbon-400 text-xs">${[...item.mods].join(', ')}</span>`
+      : '';
+
+    const row = document.createElement('div');
+    row.className = 'cart-item flex items-center gap-2 bg-carbon-700 rounded-xl px-3 py-2';
+    row.innerHTML = `
+      <div class="flex-1 min-w-0">
+        <p class="text-crema-100 text-sm font-semibold truncate">${item.nombre}</p>
+        ${modsText}
+      </div>
+      <!-- Control cantidad inline -->
+      <div class="flex items-center gap-1">
+        <button onclick="changeItemQty(${item.uid}, -1)"
+                class="w-7 h-7 rounded-lg bg-carbon-600 active:bg-carbon-500 text-crema-100 font-bold text-base flex items-center justify-center">
+          −
+        </button>
+        <span class="text-crema-100 font-bold text-sm w-5 text-center">${item.cantidad}</span>
+        <button onclick="changeItemQty(${item.uid}, +1)"
+                class="w-7 h-7 rounded-lg bg-naranja-600 active:bg-naranja-500 text-white font-bold text-base flex items-center justify-center">
+          +
+        </button>
+      </div>
+      <span class="text-naranja-400 font-bold text-sm w-14 text-right">$${(item.precio * item.cantidad).toFixed(2)}</span>
+      <button onclick="removeItem(${item.uid})"
+              class="text-chile-400 active:text-chile-300 ml-1 text-lg font-bold">✕</button>
+    `;
+    itemsEl.appendChild(row);
+  });
+}
+
+function calcTotal() {
+  return carrito.reduce((s, i) => s + i.precio * i.cantidad, 0);
+}
+
+function changeItemQty(uid, delta) {
+  const item = carrito.find(i => i.uid === uid);
+  if (!item) return;
+  item.cantidad = Math.max(1, item.cantidad + delta);
+  renderCart();
+}
+
+function removeItem(uid) {
+  carrito = carrito.filter(i => i.uid !== uid);
+  renderCart();
+}
+
+function toggleCart() {
+  carritoVisible = !carritoVisible;
+  const el  = document.getElementById('cart-items');
+  const btn = document.querySelector('#cart-panel button');
+  if (carritoVisible) {
+    el.classList.remove('hidden');
+    btn.textContent = 'Ocultar';
+  } else {
+    el.classList.add('hidden');
+    btn.textContent = 'Ver detalle';
+  }
+}
+
+/* ── 8. ENVIAR ORDEN ──────────────────────────────────────────────── */
+function submitOrder() {
+  if (carrito.length === 0) return;
+
+  const total = calcTotal();
+
+  // Guardar en historial del turno
+  const ahora = new Date();
+  const hora  = ahora.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+  const esDomicilio = document.getElementById('domicilio-toggle').getAttribute('aria-checked') === 'true';
+  const direccion   = esDomicilio ? (document.getElementById('direccion-input').value.trim()) : '';
+  historial.push({
+    num:       historial.length + 1,
+    hora,
+    items:     carrito.map(i => ({ ...i, mods: [...i.mods] })),
+    total,
+    domicilio: esDomicilio,
+    direccion,
+    estado:    'preparacion',
+  });
+
+  // Construir resumen del modal de confirmación
+  const summaryEl = document.getElementById('confirm-summary');
+  summaryEl.innerHTML = '';
+
+  carrito.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'flex justify-between items-start gap-2';
+
+    const modsText = item.mods.size > 0
+      ? `<br><span class="text-carbon-400">${[...item.mods].join(', ')}</span>`
+      : '';
+
+    row.innerHTML = `
+      <span class="flex-1">${item.cantidad}× ${item.nombre}${modsText}</span>
+      <span class="font-semibold text-naranja-300 whitespace-nowrap">$${(item.precio * item.cantidad).toFixed(2)}</span>
+    `;
+    summaryEl.appendChild(row);
+  });
+
+  document.getElementById('confirm-total').textContent = `$${total.toFixed(2)}`;
+  resetPago();
+  document.getElementById('confirm-modal').classList.remove('hidden');
+
+  // Actualizar badge e historial (en segundo plano)
+  updateHistoryBadge();
+}
+
+function closeConfirmAndReset() {
+  carrito = [];
+  carritoVisible = false;
+  document.getElementById('cart-items').classList.add('hidden');
+  document.getElementById('confirm-modal').classList.add('hidden');
+  renderCart();
+  updateColaBadge();
+}
+
+/* ── TICKET IMPRIMIBLE (formato térmico 58 mm) ────────────────────── */
+function printTicket() {
+  // Tomar la última orden guardada en el historial
+  const orden = historial[historial.length - 1];
+  if (!orden) return;
+
+  const ANCHO = 32; // caracteres de ancho para 58 mm
+
+  // Helpers de formato
+  const centrar  = txt => txt.padStart(Math.floor((ANCHO + txt.length) / 2)).padEnd(ANCHO);
+  const linea    = () => '-'.repeat(ANCHO);
+  const doble    = () => '='.repeat(ANCHO);
+  const ljr      = (l, r) => {
+    const espacio = ANCHO - l.length - r.length;
+    return l + (espacio > 0 ? ' '.repeat(espacio) : ' ') + r;
+  };
+
+  // Fecha y hora
+  const ahora   = new Date();
+  const fecha   = ahora.toLocaleDateString('es-MX', { day:'2-digit', month:'2-digit', year:'numeric' });
+  const hora    = ahora.toLocaleTimeString('es-MX', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+
+  // Construir líneas del ticket
+  const lines = [];
+  lines.push(centrar('MIGAS Y MASA'));
+  lines.push(centrar('Tacos & Antojitos'));
+  lines.push(centrar('Tel: 272-301-0412'));
+  lines.push(linea());
+  lines.push(ljr(`Orden #${orden.num}`, fecha));
+  lines.push(ljr('', hora));
+
+  // Sección de domicilio (solo si aplica)
+  if (orden.domicilio) {
+    lines.push(linea());
+    lines.push(centrar('*** ENVIO A DOMICILIO ***'));
+    if (orden.direccion) {
+      // Partir la dirección en líneas de máx ANCHO caracteres
+      const palabras = orden.direccion.split(' ');
+      let linActual  = '';
+      palabras.forEach(p => {
+        if ((linActual + ' ' + p).trim().length <= ANCHO) {
+          linActual = (linActual + ' ' + p).trim();
+        } else {
+          lines.push(linActual);
+          linActual = p;
+        }
+      });
+      if (linActual) lines.push(linActual);
+    }
+  }
+
+  lines.push(doble());
+
+  orden.items.forEach(item => {
+    const precio = `$${(item.precio * item.cantidad).toFixed(2)}`;
+    const desc   = `${item.cantidad}x ${item.nombre}`;
+    // Si la línea es demasiado larga, cortar
+    const maxDesc = ANCHO - precio.length - 1;
+    const descCut = desc.length > maxDesc ? desc.slice(0, maxDesc - 1) + '.' : desc;
+    lines.push(ljr(descCut, precio));
+    // Modificadores sangrados
+    if (item.mods && item.mods.length > 0) {
+      lines.push('  ' + item.mods.join(', '));
+    }
+  });
+
+  lines.push(doble());
+  lines.push(ljr('TOTAL:', `$${orden.total.toFixed(2)}`));
+  lines.push(linea());
+  lines.push(centrar('¡Gracias por su compra!'));
+  lines.push(centrar('Vuelva pronto :)'));
+  lines.push('');
+  lines.push('');
+
+  // Inyectar en el div de impresión con <pre> para conservar espaciado monoespaciado
+  const ticketEl = document.getElementById('ticket-print');
+  ticketEl.innerHTML = `<pre style="margin:0;padding:0;font-family:'Courier New',monospace;font-size:11px;line-height:1.45;white-space:pre;">${lines.join('\n')}</pre>`;
+
+  // Lanzar diálogo de impresión
+  window.print();
+}
+
+/* ── CORTE DE CAJA (ticket resumen del turno completo) ────────────── */
+function printCorte() {
+  if (historial.length === 0) {
+    alert('No hay órdenes en este turno para generar un corte.');
+    return;
+  }
+
+  const ANCHO   = 32;
+  const centrar = txt => txt.padStart(Math.floor((ANCHO + txt.length) / 2)).padEnd(ANCHO);
+  const linea   = ()  => '-'.repeat(ANCHO);
+  const doble   = ()  => '='.repeat(ANCHO);
+  const ljr     = (l, r) => {
+    const esp = ANCHO - l.length - r.length;
+    return l + (esp > 0 ? ' '.repeat(esp) : ' ') + r;
+  };
+
+  const ahora  = new Date();
+  const fecha  = ahora.toLocaleDateString('es-MX', { day:'2-digit', month:'2-digit', year:'numeric' });
+  const hora   = ahora.toLocaleTimeString('es-MX', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  const total  = historial.reduce((s, o) => s + o.total, 0);
+  const prom   = total / historial.length;
+
+  const lines = [];
+
+  // ── Encabezado ──
+  lines.push(centrar('*** CORTE DE CAJA ***'));
+  lines.push(centrar('MIGAS Y MASA'));
+  lines.push(centrar('Tacos & Antojitos'));
+  lines.push(centrar('Tel: 272-301-0412'));
+  lines.push(linea());
+  lines.push(ljr('Fecha:', fecha));
+  lines.push(ljr('Hora corte:', hora));
+  lines.push(doble());
+
+  // ── Detalle de cada orden ──
+  lines.push(centrar('-- ORDENES DEL TURNO --'));
+  lines.push('');
+  historial.forEach(orden => {
+    lines.push(ljr(`Orden #${orden.num}`, orden.hora));
+    orden.items.forEach(item => {
+      const precio  = `$${(item.precio * item.cantidad).toFixed(2)}`;
+      const desc    = `  ${item.cantidad}x ${item.nombre}`;
+      const maxDesc = ANCHO - precio.length - 1;
+      const cut     = desc.length > maxDesc ? desc.slice(0, maxDesc - 1) + '.' : desc;
+      lines.push(ljr(cut, precio));
+    });
+    lines.push(ljr('  Subtotal', `$${orden.total.toFixed(2)}`));
+    lines.push('');
+  });
+
+  // ── Resumen de productos más vendidos ──
+  lines.push(doble());
+  lines.push(centrar('-- PRODUCTOS VENDIDOS --'));
+  lines.push('');
+
+  // Conteo por producto
+  const conteo = {};
+  historial.forEach(orden => {
+    orden.items.forEach(item => {
+      if (!conteo[item.nombre]) conteo[item.nombre] = { cant: 0, total: 0 };
+      conteo[item.nombre].cant  += item.cantidad;
+      conteo[item.nombre].total += item.precio * item.cantidad;
+    });
+  });
+
+  // Ordenar por cantidad vendida
+  Object.entries(conteo)
+    .sort((a, b) => b[1].cant - a[1].cant)
+    .forEach(([nombre, data]) => {
+      const cant  = `${data.cant}x`;
+      const monto = `$${data.total.toFixed(2)}`;
+      const max   = ANCHO - cant.length - monto.length - 2;
+      const nom   = nombre.length > max ? nombre.slice(0, max - 1) + '.' : nombre;
+      lines.push(ljr(`${cant} ${nom}`, monto));
+    });
+
+  // ── Totales del turno ──
+  lines.push(doble());
+  lines.push(ljr('Total de ordenes:', `${historial.length}`));
+  lines.push(ljr('Promedio x orden:', `$${prom.toFixed(2)}`));
+  lines.push(linea());
+  lines.push(ljr('TOTAL DEL TURNO:', `$${total.toFixed(2)}`));
+  lines.push(doble());
+  lines.push('');
+  lines.push(centrar('Generado por Migas Y Masa'));
+  lines.push('');
+  lines.push('');
+
+  // Inyectar y abrir diálogo de impresión
+  document.getElementById('ticket-print').innerHTML =
+    `<pre style="margin:0;padding:0;font-family:'Courier New',monospace;font-size:11px;line-height:1.45;white-space:pre;">${lines.join('\n')}</pre>`;
+
+  window.print();
+}
+
+/* ── 9. HISTORIAL DEL TURNO ───────────────────────────────────────── */
+function updateHistoryBadge() {
+  const badge = document.getElementById('history-count-badge');
+  if (historial.length > 0) {
+    badge.textContent = historial.length;
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+}
+
+/* ── COLA DE PEDIDOS ACTIVOS ──────────────────────────────────────── */
+function updateColaBadge() {
+  const activos = historial.filter(o => o.estado !== 'entregado').length;
+  const badge   = document.getElementById('cola-badge');
+  if (activos > 0) {
+    badge.textContent = activos;
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+}
+
+function openCola() {
+  renderCola();
+  document.getElementById('cola-modal').classList.remove('hidden');
+}
+
+function closeColaOnBackdrop(e) {
+  if (e.target === document.getElementById('cola-modal')) {
+    document.getElementById('cola-modal').classList.add('hidden');
+  }
+}
+
+function avanzarEstado(num) {
+  const orden = historial.find(o => o.num === num);
+  if (!orden) return;
+  if (orden.estado === 'preparacion') {
+    orden.estado = 'listo';
+  } else if (orden.estado === 'listo') {
+    orden.estado = 'entregado';
+  }
+  updateColaBadge();
+  renderCola();
+}
+
+function renderCola() {
+  const listEl    = document.getElementById('cola-list');
+  const emptyEl   = document.getElementById('cola-empty');
+  const subtitleEl = document.getElementById('cola-subtitle');
+
+  const activos = historial.filter(o => o.estado !== 'entregado');
+
+  // Limpiar cards previas
+  [...listEl.children].forEach(c => { if (c.id !== 'cola-empty') c.remove(); });
+
+  if (activos.length === 0) {
+    emptyEl.classList.remove('hidden');
+    subtitleEl.textContent = 'Sin pedidos en curso';
+    return;
+  }
+
+  emptyEl.classList.add('hidden');
+  subtitleEl.textContent = `${activos.length} pedido${activos.length !== 1 ? 's' : ''} en curso`;
+
+  // Más recientes primero
+  [...activos].reverse().forEach(orden => {
+    const esListo = orden.estado === 'listo';
+    const borderColor = esListo ? 'border-green-500/50' : 'border-amber-500/40';
+    const bgColor     = esListo ? 'bg-green-500/5'      : 'bg-amber-500/5';
+    const dotColor    = esListo ? 'bg-green-400'         : 'bg-amber-400';
+    const estadoLabel = esListo ? 'Listo ✓'              : 'En preparación';
+    const estadoColor = esListo ? 'text-green-400'       : 'text-amber-400';
+    const btnLabel    = esListo ? '✅ Entregar'           : '✓ Marcar Listo';
+    const btnClass    = esListo
+      ? 'bg-green-500 active:bg-green-600 text-white'
+      : 'bg-amber-500 active:bg-amber-600 text-white';
+
+    const itemsPreview = orden.items
+      .map(i => `${i.cantidad}× ${i.nombre}`)
+      .join(', ')
+      .slice(0, 48) + (orden.items.reduce((s, i) => s + i.cantidad, 0) > 3 ? '…' : '');
+
+    const domicilioTag = orden.domicilio
+      ? `<span class="text-xs text-naranja-400 bg-naranja-500/10 border border-naranja-500/30 rounded-full px-2 py-0.5">🛵 Domicilio</span>`
+      : '';
+
+    const card = document.createElement('div');
+    card.className = `${bgColor} border ${borderColor} rounded-2xl px-4 py-3 space-y-2.5`;
+    card.innerHTML = `
+      <!-- Fila superior: orden + estado -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full ${dotColor} flex-none"></span>
+          <span class="text-crema-100 font-extrabold text-sm">Orden #${orden.num}</span>
+          ${domicilioTag}
+        </div>
+        <span class="text-carbon-400 text-xs">${orden.hora}</span>
+      </div>
+      <!-- Resumen de ítems -->
+      <p class="text-carbon-300 text-xs leading-relaxed">${itemsPreview}</p>
+      ${orden.domicilio && orden.direccion ? `<p class="text-carbon-400 text-xs truncate">📍 ${orden.direccion}</p>` : ''}
+      <!-- Fila inferior: estado + botón -->
+      <div class="flex items-center justify-between pt-1 border-t border-carbon-700/60">
+        <span class="${estadoColor} text-xs font-semibold">${estadoLabel}</span>
+        <button onclick="avanzarEstado(${orden.num})"
+                class="${btnClass} text-xs font-bold px-4 py-2 rounded-xl active:scale-95 transition-transform">
+          ${btnLabel}
+        </button>
+      </div>
+    `;
+    listEl.appendChild(card);
+  });
+}
+
+function openHistory() {
+  renderHistory();
+  document.getElementById('history-modal').classList.remove('hidden');
+}
+
+function closeHistoryOnBackdrop(e) {
+  if (e.target === document.getElementById('history-modal')) {
+    document.getElementById('history-modal').classList.add('hidden');
+  }
+}
+
+function renderHistory() {
+  const listEl    = document.getElementById('history-list');
+  const emptyEl   = document.getElementById('history-empty');
+  const subtitle  = document.getElementById('history-subtitle');
+  const acumEl    = document.getElementById('history-total-acum');
+
+  const totalAcum = historial.reduce((s, o) => s + o.total, 0);
+  acumEl.textContent = `$${totalAcum.toFixed(2)}`;
+
+  if (historial.length === 0) {
+    emptyEl.classList.remove('hidden');
+    subtitle.textContent = 'Sin órdenes registradas';
+    // Limpiar cards anteriores (excepto el empty)
+    [...listEl.children].forEach(c => { if (c.id !== 'history-empty') c.remove(); });
+    return;
+  }
+
+  emptyEl.classList.add('hidden');
+  subtitle.textContent = `${historial.length} orden${historial.length !== 1 ? 'es' : ''} registrada${historial.length !== 1 ? 's' : ''}`;
+
+  // Reconstruir lista (más recientes primero)
+  [...listEl.children].forEach(c => { if (c.id !== 'history-empty') c.remove(); });
+
+  [...historial].reverse().forEach(orden => {
+    const card = document.createElement('div');
+    card.className = 'bg-carbon-700 rounded-2xl px-4 py-3 space-y-2';
+
+    const itemsHTML = orden.items.map(i => {
+      const modsStr = i.mods.length > 0 ? ` <span class="text-carbon-400 text-xs">(${i.mods.join(', ')})</span>` : '';
+      return `
+        <div class="flex justify-between text-sm">
+          <span class="text-crema-200">${i.cantidad}× ${i.nombre}${modsStr}</span>
+          <span class="text-naranja-300 font-semibold whitespace-nowrap ml-2">$${(i.precio * i.cantidad).toFixed(2)}</span>
+        </div>`;
+    }).join('');
+
+    card.innerHTML = `
+      <div class="flex items-center justify-between">
+        <span class="text-naranja-500 font-extrabold text-sm">Orden #${orden.num}</span>
+        <span class="text-carbon-400 text-xs">${orden.hora}</span>
+      </div>
+      <div class="space-y-1">${itemsHTML}</div>
+      <div class="flex justify-between items-center pt-1 border-t border-carbon-600">
+        <span class="text-carbon-400 text-xs">Total</span>
+        <span class="text-crema-100 font-extrabold">$${orden.total.toFixed(2)}</span>
+      </div>
+    `;
+    listEl.appendChild(card);
+  });
+}
+
+function cerrarTurno() {
+  const n     = historial.length;
+  const total = historial.reduce((s, o) => s + o.total, 0);
+
+  if (n === 0) {
+    document.getElementById('history-modal').classList.add('hidden');
+    return;
+  }
+
+  // Confirmar antes de borrar
+  const ok = confirm(
+    `¿Cerrar turno?\n\n${n} órdenes atendidas\nTotal del turno: $${total.toFixed(2)}\n\nEsto borrará el historial de forma permanente.`
+  );
+  if (!ok) return;
+
+  historial = [];
+  updateHistoryBadge();
+  document.getElementById('history-modal').classList.add('hidden');
+}
+
+/* ── 9. ANIMACIÓN DEL BADGE ───────────────────────────────────────── */
+function animateBadge() {
+  const badge = document.getElementById('cart-badge');
+  badge.style.transform = 'scale(1.35)';
+  setTimeout(() => { badge.style.transform = 'scale(1)'; }, 160);
+}
+
+/* ── 10. EDITOR DE MENÚ ───────────────────────────────────────────── */
+let editorCatActual  = 'tacos';  // categoría visible en el editor
+let editorEditingId  = null;     // id del producto en edición (null = nuevo)
+let editorEditingCat = null;     // categoría original del producto en edición
+
+// Genera un id único para productos nuevos
+function newProdId() {
+  return 'p' + Date.now();
+}
+
+function openEditor() {
+  editorCatActual = 'tacos';
+  // Resetear tabs visuales
+  document.querySelectorAll('.editor-cat-btn').forEach((b, i) => {
+    b.classList.remove('active-cat', 'border-naranja-600', 'text-white');
+    b.classList.add('border-carbon-500', 'text-carbon-300');
+  });
+  document.querySelector('.editor-cat-btn').classList.add('active-cat', 'border-naranja-600', 'text-white');
+  document.querySelector('.editor-cat-btn').classList.remove('border-carbon-500', 'text-carbon-300');
+
+  showEditorList();
+  renderEditorList();
+  document.getElementById('editor-modal').classList.remove('hidden');
+}
+
+function closeEditorOnBackdrop(e) {
+  if (e.target === document.getElementById('editor-modal')) {
+    document.getElementById('editor-modal').classList.add('hidden');
+  }
+}
+
+function setEditorCat(cat) {
+  editorCatActual = cat;
+
+  const keys  = ['tacos','carnes','alitas','especiales','antojitos','bebidas'];
+  const btns  = document.querySelectorAll('.editor-cat-btn');
+  btns.forEach((b, i) => {
+    if (keys[i] === cat) {
+      b.classList.add('active-cat','border-naranja-600','text-white');
+      b.classList.remove('border-carbon-500','text-carbon-300');
+    } else {
+      b.classList.remove('active-cat','border-naranja-600','text-white');
+      b.classList.add('border-carbon-500','text-carbon-300');
+    }
+  });
+  renderEditorList();
+}
+
+function renderEditorList() {
+  const container = document.getElementById('editor-product-list');
+  const items     = CATALOG[editorCatActual];
+  container.innerHTML = '';
+
+  if (items.length === 0) {
+    container.innerHTML = `<p class="text-center text-carbon-500 text-sm py-8">Sin productos en esta categoría.</p>`;
+    return;
+  }
+
+  items.forEach(prod => {
+    const row = document.createElement('div');
+    row.className = 'flex items-center gap-3 bg-carbon-700 rounded-xl px-3 py-3';
+    row.innerHTML = `
+      <span class="text-2xl w-8 text-center">${prod.emoji}</span>
+      <div class="flex-1 min-w-0">
+        <p class="text-crema-100 text-sm font-semibold truncate">${prod.nombre}</p>
+        <p class="text-naranja-400 text-xs font-bold">$${prod.precio.toFixed(2)}</p>
+      </div>
+      <button onclick="showEditorForm('${prod.id}','${editorCatActual}')"
+              class="w-9 h-9 rounded-xl bg-carbon-600 active:bg-carbon-500 text-crema-200 flex items-center justify-center text-base flex-none">
+        ✏️
+      </button>
+      <button onclick="deleteProduct('${prod.id}','${editorCatActual}')"
+              class="w-9 h-9 rounded-xl bg-chile-800 active:bg-chile-700 text-chile-300 flex items-center justify-center text-base flex-none">
+        🗑️
+      </button>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function showEditorList() {
+  document.getElementById('editor-view-list').classList.remove('hidden');
+  document.getElementById('editor-view-form').classList.add('hidden');
+}
+
+function showEditorForm(prodId, cat) {
+  editorEditingId  = prodId  || null;
+  editorEditingCat = cat     || null;
+
+  const titleEl = document.getElementById('editor-form-title');
+  const catSel  = document.getElementById('ef-cat');
+  const emojiEl = document.getElementById('ef-emoji');
+  const nameEl  = document.getElementById('ef-nombre');
+  const priceEl = document.getElementById('ef-precio');
+
+  if (prodId) {
+    // Modo edición: prellenar campos
+    const prod = CATALOG[cat].find(p => p.id === prodId);
+    titleEl.textContent  = 'Editar producto';
+    catSel.value         = cat;
+    emojiEl.value        = prod.emoji;
+    nameEl.value         = prod.nombre;
+    priceEl.value        = prod.precio;
+  } else {
+    // Modo nuevo
+    titleEl.textContent  = 'Nuevo producto';
+    catSel.value         = editorCatActual;
+    emojiEl.value        = '';
+    nameEl.value         = '';
+    priceEl.value        = '';
+  }
+
+  document.getElementById('editor-view-list').classList.add('hidden');
+  document.getElementById('editor-view-form').classList.remove('hidden');
+}
+
+function saveEditorForm() {
+  const cat    = document.getElementById('ef-cat').value;
+  const emoji  = document.getElementById('ef-emoji').value.trim()  || '🍽️';
+  const nombre = document.getElementById('ef-nombre').value.trim();
+  const precio = parseFloat(document.getElementById('ef-precio').value);
+
+  if (!nombre) {
+    alert('El nombre del producto es obligatorio.');
+    return;
+  }
+  if (isNaN(precio) || precio <= 0) {
+    alert('Ingresa un precio válido mayor a 0.');
+    return;
+  }
+
+  if (editorEditingId) {
+    // Editar producto existente
+    // Si cambió de categoría, mover el producto
+    if (editorEditingCat !== cat) {
+      const idx  = CATALOG[editorEditingCat].findIndex(p => p.id === editorEditingId);
+      const prod = CATALOG[editorEditingCat].splice(idx, 1)[0];
+      prod.nombre = nombre;
+      prod.precio = precio;
+      prod.emoji  = emoji;
+      CATALOG[cat].push(prod);
+    } else {
+      const prod  = CATALOG[cat].find(p => p.id === editorEditingId);
+      prod.nombre = nombre;
+      prod.precio = precio;
+      prod.emoji  = emoji;
+    }
+  } else {
+    // Nuevo producto
+    CATALOG[cat].push({ id: newProdId(), nombre, precio, emoji });
+  }
+
+  // Persistir cambios en el dispositivo
+  saveMenuToStorage();
+
+  // Cambiar a la categoría guardada y volver a la lista
+  editorCatActual = cat;
+  setEditorCat(cat);
+  showEditorList();
+  renderEditorList();
+
+  // Refrescar menú principal si la categoría activa es la misma
+  if (tabActual === cat) renderMenu();
+}
+
+function deleteProduct(prodId, cat) {
+  const prod = CATALOG[cat].find(p => p.id === prodId);
+  if (!confirm(`¿Eliminar "${prod.nombre}" del menú?`)) return;
+  CATALOG[cat] = CATALOG[cat].filter(p => p.id !== prodId);
+  renderEditorList();
+  if (tabActual === cat) renderMenu();
+  saveMenuToStorage(); // persistir eliminación
+}
+
+/* ── 12. GUARDAR MENÚ EN LOCALSTORAGE ─────────────────────────────── */
+const STORAGE_MENU_KEY  = 'mym_catalog_v1';
+const STORAGE_THEME_KEY = 'mym_theme_v1';
+
+function saveMenuToStorage() {
+  // Serializar CATALOG (los Sets de mods no están aquí, solo objetos planos)
+  try {
+    localStorage.setItem(STORAGE_MENU_KEY, JSON.stringify(CATALOG));
+  } catch(e) {
+    console.warn('No se pudo guardar el menú:', e);
+  }
+}
+
+function loadMenuFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_MENU_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    // Fusionar conservando las categorías definidas en el catálogo base
+    Object.keys(CATALOG).forEach(cat => {
+      if (saved[cat]) CATALOG[cat] = saved[cat];
+    });
+  } catch(e) {
+    console.warn('No se pudo cargar el menú guardado:', e);
+  }
+}
+
+/* ── 13. MODO CLARO / OSCURO ──────────────────────────────────────── */
+let modoClaro = false;
+
+function toggleTheme() {
+  modoClaro = !modoClaro;
+  applyTheme();
+  try { localStorage.setItem(STORAGE_THEME_KEY, modoClaro ? 'light' : 'dark'); } catch(e) {}
+}
+
+function applyTheme() {
+  const btn = document.getElementById('theme-btn');
+  if (modoClaro) {
+    document.body.classList.add('light');
+    btn.textContent = '☀️';
+    btn.title = 'Cambiar a modo oscuro';
+  } else {
+    document.body.classList.remove('light');
+    btn.textContent = '🌙';
+    btn.title = 'Cambiar a modo claro';
+  }
+}
+
+function loadThemeFromStorage() {
+  try {
+    const saved = localStorage.getItem(STORAGE_THEME_KEY);
+    if (saved === 'light') { modoClaro = true; applyTheme(); }
+  } catch(e) {}
+}
+
+/* ── 14. CAJA Y CAMBIO ────────────────────────────────────────────── */
+let pagoActual = 0;  // monto ingresado por el cliente
+
+function calcCambio() {
+  const totalEl  = document.getElementById('confirm-total');
+  const total    = parseFloat(totalEl.textContent.replace('$','')) || 0;
+  const pago     = parseFloat(document.getElementById('pago-input').value) || 0;
+  const display  = document.getElementById('cambio-display');
+  const valorEl  = document.getElementById('cambio-valor');
+  const avisoEl  = document.getElementById('cambio-aviso');
+
+  pagoActual = pago;
+
+  if (pago <= 0) {
+    display.classList.add('hidden');
+    return;
+  }
+
+  const cambio = pago - total;
+  display.classList.remove('hidden');
+  // Forzar re-animación
+  display.classList.remove('cambio-anim');
+  void display.offsetWidth;
+  display.classList.add('cambio-anim');
+
+  if (cambio >= 0) {
+    valorEl.textContent = `$${cambio.toFixed(2)}`;
+    valorEl.className   = 'text-2xl font-extrabold text-green-400';
+    avisoEl.textContent = cambio === 0 ? 'Pago exacto ✓' : '';
+    avisoEl.className   = 'text-xs mt-0.5 text-right text-green-500';
+  } else {
+    valorEl.textContent = `−$${Math.abs(cambio).toFixed(2)}`;
+    valorEl.className   = 'text-2xl font-extrabold text-chile-400';
+    avisoEl.textContent = 'Pago insuficiente';
+    avisoEl.className   = 'text-xs mt-0.5 text-right text-chile-400';
+  }
+}
+
+// Limpia el campo de pago cuando se abre el modal de confirmación
+function resetPago() {
+  pagoActual = 0;
+  const input = document.getElementById('pago-input');
+  if (input) input.value = '';
+  const display = document.getElementById('cambio-display');
+  if (display) display.classList.add('hidden');
+  // Resetear domicilio
+  const toggle = document.getElementById('domicilio-toggle');
+  if (toggle) {
+    toggle.setAttribute('aria-checked', 'false');
+    toggle.classList.remove('bg-naranja-500', 'border-naranja-600');
+    toggle.classList.add('bg-carbon-600', 'border-carbon-500');
+    document.getElementById('domicilio-knob').style.transform = 'translateX(0)';
+    document.getElementById('domicilio-fields').classList.add('hidden');
+    document.getElementById('direccion-input').value = '';
+  }
+}
+
+function toggleDomicilio() {
+  const toggle  = document.getElementById('domicilio-toggle');
+  const knob    = document.getElementById('domicilio-knob');
+  const fields  = document.getElementById('domicilio-fields');
+  const active  = toggle.getAttribute('aria-checked') === 'true';
+
+  if (active) {
+    toggle.setAttribute('aria-checked', 'false');
+    toggle.classList.remove('bg-naranja-500', 'border-naranja-600');
+    toggle.classList.add('bg-carbon-600', 'border-carbon-500');
+    knob.style.transform = 'translateX(0)';
+    fields.classList.add('hidden');
+  } else {
+    toggle.setAttribute('aria-checked', 'true');
+    toggle.classList.add('bg-naranja-500', 'border-naranja-600');
+    toggle.classList.remove('bg-carbon-600', 'border-carbon-500');
+    knob.style.transform = 'translateX(24px)';
+    fields.classList.remove('hidden');
+    setTimeout(() => document.getElementById('direccion-input').focus(), 100);
+  }
+}
+
+/* ── 15. PIN DE ACCESO ────────────────────────────────────────────── */
+const PIN_KEY     = 'mym_pin_v1';
+const PIN_DEFAULT = '1234';
+
+let pinBuffer   = '';   // dígitos ingresados en la pantalla principal
+let cpBuffer    = '';   // dígitos en el modal de cambiar PIN
+let cpStep      = 'verify'; // 'verify' | 'new' | 'confirm'
+let cpNewPin    = '';   // nuevo PIN temporal mientras se confirma
+
+function loadPin() {
+  // Si no hay PIN guardado, usar el default y guardarlo
+  if (!localStorage.getItem(PIN_KEY)) {
+    localStorage.setItem(PIN_KEY, PIN_DEFAULT);
+  }
+}
+
+function getPin() {
+  return localStorage.getItem(PIN_KEY) || PIN_DEFAULT;
+}
+
+function lockApp() {
+  pinBuffer = '';
+  updatePinDots();
+  document.getElementById('pin-label').textContent = 'Ingresa tu PIN';
+  document.getElementById('pin-label').className   = 'text-carbon-400 text-sm mt-2';
+  document.getElementById('pin-change-link').classList.remove('hidden');
+  document.getElementById('pin-screen').classList.remove('hidden');
+}
+
+function unlockApp() {
+  document.getElementById('pin-screen').classList.add('hidden');
+}
+
+// ── Teclado pantalla principal ──
+function pinPress(digit) {
+  if (pinBuffer.length >= 4) return;
+  pinBuffer += digit;
+  updatePinDots();
+  if (pinBuffer.length === 4) {
+    setTimeout(() => checkPin(), 120);
+  }
+}
+
+function pinBackspace() {
+  pinBuffer = pinBuffer.slice(0, -1);
+  updatePinDots();
+}
+
+function updatePinDots() {
+  for (let i = 0; i < 4; i++) {
+    const dot = document.getElementById(`pd${i}`);
+    dot.classList.toggle('filled', i < pinBuffer.length);
+  }
+}
+
+function checkPin() {
+  if (pinBuffer === getPin()) {
+    unlockApp();
+  } else {
+    // PIN incorrecto — shake + reset
+    const label = document.getElementById('pin-label');
+    label.textContent = 'PIN incorrecto, intenta de nuevo';
+    label.className   = 'text-chile-400 text-sm mt-2 font-semibold';
+    pinBuffer = '';
+    updatePinDots();
+  }
+}
+
+// ── Modal cambiar PIN ──
+function openChangePinModal() {
+  cpBuffer = '';
+  cpStep   = 'verify';
+  cpNewPin = '';
+  document.getElementById('cp-title').textContent    = 'Cambiar PIN';
+  document.getElementById('cp-subtitle').textContent = 'Ingresa tu PIN actual';
+  updateCpDots();
+  document.getElementById('change-pin-modal').classList.remove('hidden');
+}
+
+function cpPress(digit) {
+  if (cpBuffer.length >= 4) return;
+  cpBuffer += digit;
+  updateCpDots();
+  if (cpBuffer.length === 4) {
+    setTimeout(() => processCpStep(), 120);
+  }
+}
+
+function cpBackspace() {
+  cpBuffer = cpBuffer.slice(0, -1);
+  updateCpDots();
+}
+
+function updateCpDots() {
+  for (let i = 0; i < 4; i++) {
+    document.getElementById(`cpd${i}`).classList.toggle('filled', i < cpBuffer.length);
+  }
+}
+
+function processCpStep() {
+  const sub = document.getElementById('cp-subtitle');
+
+  if (cpStep === 'verify') {
+    if (cpBuffer === getPin()) {
+      cpStep   = 'new';
+      cpBuffer = '';
+      updateCpDots();
+      document.getElementById('cp-title').textContent = 'Nuevo PIN';
+      sub.textContent = 'Elige un nuevo PIN de 4 dígitos';
+      sub.className   = 'text-carbon-400 text-xs mb-5';
+    } else {
+      sub.textContent = 'PIN incorrecto, intenta de nuevo';
+      sub.className   = 'text-chile-400 text-xs mb-5 font-semibold';
+      cpBuffer = '';
+      updateCpDots();
+    }
+  } else if (cpStep === 'new') {
+    cpNewPin = cpBuffer;
+    cpStep   = 'confirm';
+    cpBuffer = '';
+    updateCpDots();
+    document.getElementById('cp-title').textContent = 'Confirmar PIN';
+    sub.textContent = 'Repite el nuevo PIN';
+    sub.className   = 'text-carbon-400 text-xs mb-5';
+  } else if (cpStep === 'confirm') {
+    if (cpBuffer === cpNewPin) {
+      localStorage.setItem(PIN_KEY, cpNewPin);
+      document.getElementById('change-pin-modal').classList.add('hidden');
+      // Feedback visual en pantalla de PIN
+      const label = document.getElementById('pin-label');
+      label.textContent = '✓ PIN actualizado';
+      label.className   = 'text-green-400 text-sm mt-2 font-semibold';
+      cpBuffer = ''; cpNewPin = ''; cpStep = 'verify';
+    } else {
+      sub.textContent = 'No coinciden, intenta de nuevo';
+      sub.className   = 'text-chile-400 text-xs mb-5 font-semibold';
+      cpBuffer = '';
+      updateCpDots();
+      cpStep = 'new';
+    }
+  }
+}
+
+/* ── 11. INIT ─────────────────────────────────────────────────────── */
+loadPin();               // inicializar PIN (usa default si no hay uno guardado)
+loadMenuFromStorage();   // cargar menú guardado antes de renderizar
+loadThemeFromStorage();  // aplicar tema guardado
+lockApp();               // mostrar pantalla de PIN al iniciar
+renderMenu();
+renderCart();
+</script>
+</body>
+</html>
